@@ -76,7 +76,7 @@
 #define I2C_SDA 11
 #define I2C_SCL 12
 #define TEMP_DELAY 5000
-#define HUMI_DELAY 2000
+#define HUMI_DELAY 5000
 
 // Thay đổi kiểu trả về từ void sang DHTData_t*
 DHTData_t* InitDHT20() {
@@ -140,9 +140,9 @@ void TaskHumidity(void *pvParameters) {
 
             data->humidity = h;
 
-            // Serial.print("[Sensor] Humidity updated: ");
-            // Serial.print(data->humidity);
-            // Serial.println(" %");
+            Serial.print("[Sensor] Humidity updated: ");
+            Serial.print(data->humidity);
+            Serial.println(" %");
 
             xSemaphoreGive(data->xMutex);
         }

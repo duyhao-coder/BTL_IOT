@@ -7,6 +7,8 @@ void setup() {
   if (sharedData != NULL) {
     // Truyền sharedData vào thay vì NULL
     xTaskCreatePinnedToCore(led_blinky, "led_blinky", 2048, (void*)sharedData, 1, NULL, 1);
+    xTaskCreatePinnedToCore(neo_blinky, "NeoPixelTask", 4096, (void*)sharedData, 1, NULL, 1);
+
   }
   
 

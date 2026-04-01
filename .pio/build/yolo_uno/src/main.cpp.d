@@ -180,5 +180,6 @@
  .pio/libdeps/yolo_uno/DFRobot_DHT20/DFRobot_DHT20.h \
  C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/Wire/src/Wire.h \
  C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/cores/esp32/esp32-hal.h \
+ .pio/libdeps/yolo_uno/Adafruit\ NeoPixel/Adafruit_NeoPixel.h \
  include/../src/device/TaskDHT20.h include/../src/device/TaskBlinky.h \
- src/device/TaskDHT20.h
+ src/device/TaskDHT20.h include/../src/device/TaskNeoPixel.h
