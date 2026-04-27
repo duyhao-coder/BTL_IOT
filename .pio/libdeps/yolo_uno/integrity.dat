@@ -1,10 +1,13 @@
-bblanchon/ArduinoJson@^7.1.0
-https://github.com/me-no-dev/ESPAsyncWebServer.git
-ericksimoes/Ultrasonic@^3.0.0
-iakop/LiquidCrystal_I2C_ESP32@^1.1.6
-dfrobot/DFRobot_DHT20@^1.0.0
-adafruit/Adafruit Unified Sensor@^1.1.15
+arduino-libraries/ArduinoHttpClient @ ^0.5.0
+thingsboard/ThingsBoard@^0.12.0
+bblanchon/ArduinoJson@6.21.5
 adafruit/DHT sensor library @ ^1.4.6
+adafruit/Adafruit Unified Sensor@^1.1.15
+ericksimoes/Ultrasonic@^3.0.0
 https://github.com/ayushsharma82/ElegantOTA
+iakop/LiquidCrystal_I2C_ESP32@^1.1.6
+tanakamasayuki/TensorFlowLite_ESP32 @ ^1.0.0
+dfrobot/DFRobot_DHT20@^1.0.0
+WebServer
+Update
 adafruit/Adafruit NeoPixel@^1.15.1
-https://github.com/me-no-dev/AsyncTCP.git
