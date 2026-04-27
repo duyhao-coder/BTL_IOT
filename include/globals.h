@@ -8,10 +8,10 @@
 #include <Adafruit_NeoPixel.h>
 #include <nvs_flash.h>
 #include <WiFi.h>
-#include <WebServer.h>
 #include <Preferences.h>
-
-// 2. ĐỊNH NGHĨA ENUM VÀ KHAI BÁO DÙNG CHUNG 
+#include <WiFiClient.h>
+#include <Update.h>
+#include <ElegantOTA.h>
 // --- ĐỊNH NGHĨA TRẠNG THÁI ---
 enum LedMode {
     LED_MODE_AUTO = 0,
@@ -24,8 +24,6 @@ enum NeoMode {
     NEO_MODE_OFF  = 1
 };
 
-// Khai báo duy nhất 1 Semaphore dùng chung để truyền tín hiệu
-extern SemaphoreHandle_t xResetSignal;
 
 
 // 3. INCLUDE CÁC FILE HEADER 
@@ -34,6 +32,10 @@ extern SemaphoreHandle_t xResetSignal;
 #include "../src/device/TaskBlinky.h"
 #include "../src/device/TaskNeoPixel.h"
 #include "../src/device/Taskbutton.h"
+#include "../src/device/TaskLCD.h"
 #include "../src/connect/WiFiWebManager.h"
+#include "../src/connect/TinyML.h"
+#include "../src/connect/TaskCoreIoT.h"
+#include "../src/connect/TaskOTA.h"
 
 #endif
