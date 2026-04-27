@@ -8,23 +8,28 @@ void led_blinky(void *pvParameters) {
     LedMode currentMode = LED_MODE_AUTO; // Thêm biến lưu mode hiện tại
 
     while (1) {
-        // Gộp chung 1 lần lấy Mutex để đọc cả Nhiệt độ lẫn Chế độ LED
+        // Lấy Mutex 1 LẦN DUY NHẤT để đọc cả Nhiệt độ lẫn Chế độ LED
         if (xSemaphoreTake(sharedData->xMutex, portMAX_DELAY) == pdTRUE) {
             currentTemp = sharedData->temperature;
             currentMode = sharedData->ledMode;
             xSemaphoreGive(sharedData->xMutex); 
         }
 
-        // Xử lý chế độ FORCE ON từ Web
+        // --- 1. XỬ LÝ LỆNH FORCE ON TỪ WEB/APP ---
         if (currentMode == LED_MODE_ON) {
             digitalWrite(LED_GPIO, HIGH);
             vTaskDelay(pdMS_TO_TICKS(500));
             continue; 
         }
-        if (xSemaphoreTake(sharedData->xMutex, portMAX_DELAY) == pdTRUE) {
-            currentTemp = sharedData->temperature;
-            xSemaphoreGive(sharedData->xMutex); // Đọc xong nhả ra ngay cho task khác dùng
+        
+        // --- 2. XỬ LÝ LỆNH FORCE OFF TỪ WEB/APP (Đoạn code bạn bị thiếu) ---
+        if (currentMode == LED_MODE_OFF) {
+            digitalWrite(LED_GPIO, LOW);
+            vTaskDelay(pdMS_TO_TICKS(500));
+            continue; // Bỏ qua đoạn nhiệt độ bên dưới
         }
+
+        // --- 3. CHẾ ĐỘ AUTO: SÁNG THEO NHIỆT ĐỘ ---
         if (currentTemp < 20.0) {
             // Mức 1: Tắt hẳn
             digitalWrite(LED_GPIO, LOW);

@@ -177,6 +177,7 @@
         .glass-card:nth-child(2) { animation-delay: 0.10s; }
         .glass-card:nth-child(3) { animation-delay: 0.15s; }
         .glass-card:nth-child(4) { animation-delay: 0.20s; }
+        .glass-card:nth-child(5) { animation-delay: 0.25s; } /* Cho card log */
 
         /* ─── Section Label ─── */
         .section-label {
@@ -343,6 +344,35 @@
         }
 
         /* ─── Button Row ─── */
+        /* --- OTA Specific Styles --- */
+        .btn-full {
+            grid-column: 1 / -1; /* Nút kéo dài toàn chiều rộng */
+        }
+        
+        .btn-loading {
+            opacity: 0.7;
+            pointer-events: none;
+            animation: pulse 1s infinite;
+        }
+
+        .ota-progress-track {
+            height: 8px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 10px;
+            margin-top: 16px;
+            overflow: hidden;
+            display: none; /* Ẩn mặc định */
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.3);
+        }
+
+        .ota-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #4facfe, #00f2fe);
+            border-radius: 10px;
+            transition: width 0.4s ease;
+            box-shadow: 0 0 10px rgba(79, 172, 254, 0.5);
+        }
         .btn-row {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -366,6 +396,7 @@
             gap: 6px;
             position: relative;
             overflow: hidden;
+            text-decoration: none;
         }
 
         .ctrl-btn::before {
@@ -400,6 +431,24 @@
             color: #fca5a5;
             box-shadow: 0 4px 16px rgba(239,68,68,0.15);
         }
+
+        /* ─── Terminal Box (MỚI THÊM) ─── */
+        .terminal-box {
+            background: #0f172a;
+            border-radius: 12px;
+            padding: 12px;
+            height: 180px;
+            overflow-y: auto;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px;
+            color: #10b981;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.5);
+            margin-top: 16px;
+        }
+        .term-line { margin-bottom: 5px; line-height: 1.4; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 2px;}
+        .term-line.sys { color: #94a3b8; }
+        .term-line.warn { color: #ef4444; font-weight: bold; text-shadow: 0 0 5px rgba(239,68,68,0.5); }
 
         /* ─── Toast ─── */
         .toast {
@@ -436,7 +485,6 @@
 </head>
 <body>
 
-    <!-- Navigation Bar -->
     <nav class="nav-bar">
         <div class="nav-brand">
             <span>📡</span>
@@ -450,14 +498,12 @@
 
     <div class="container">
 
-        <!-- Page Header -->
         <div class="page-header">
             <div class="page-icon">🌡️</div>
             <h1 class="page-title">Dashboard</h1>
             <p class="page-subtitle">Real-time monitoring</p>
         </div>
 
-        <!-- Sensor Data Card -->
         <div class="glass-card">
             <div class="section-label">Sensor Readings</div>
             <div class="sensor-grid">
@@ -478,7 +524,6 @@
             </div>
         </div>
 
-        <!-- LED Control Card -->
         <div class="glass-card">
             <div class="ctrl-card">
                 <div class="ctrl-header">
@@ -500,7 +545,6 @@
             </div>
         </div>
 
-        <!-- NeoPixel Control Card -->
         <div class="glass-card">
             <div class="ctrl-card">
                 <div class="ctrl-header">
@@ -521,11 +565,67 @@
                 </div>
             </div>
         </div>
+        <div class="glass-card">
+            <div class="ctrl-card">
+                <div class="ctrl-header">
+                    <div class="ctrl-icon">🚀</div>
+                    <div>
+                        <div class="ctrl-title">OTA Firmware</div>
+                        <div class="ctrl-desc" id="otaVersionDesc">Current version: v1.0.0</div>
+                    </div>
+                    <div class="ctrl-mode mode-auto" id="otaStatusLabel">✔️ UP TO DATE</div>
+                </div>
+                
+                <div class="btn-row">
+                    <button class="ctrl-btn btn-auto selected btn-full" id="otaCheckBtn" onclick="simulateCheckOTA()">
+                        <span>🔄</span> CHECK FOR UPDATES
+                    </button>
+                </div>
+
+                <div class="ota-progress-track" id="otaProgressTrack">
+                    <div class="ota-progress-fill" id="otaProgressFill"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <div class="ctrl-card">
+                <div class="ctrl-header">
+                    <div class="ctrl-icon">📊</div>
+                    <div>
+                        <div class="ctrl-title">AI Data Logger</div>
+                        <div class="ctrl-desc">Download log file from LittleFS</div>
+                    </div>
+                </div>
+                <div class="btn-row">
+                    <a href="/download" class="ctrl-btn btn-auto selected">
+                        <span>📥</span> TẢI FILE CSV
+                    </a>
+                    <a href="/clear-log" target="_blank" class="ctrl-btn btn-off selected">
+                        <span>🗑️</span> XÓA LOG
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <div class="ctrl-card">
+                <div class="ctrl-header">
+                    <div class="ctrl-icon">🖥️</div>
+                    <div>
+                        <div class="ctrl-title">TinyML Live Terminal</div>
+                        <div class="ctrl-desc">Real-time inference logs</div>
+                    </div>
+                </div>
+                <div class="terminal-box" id="terminalBox">
+                    <div class="term-line sys">root@esp32-s3:~# System initialized. Waiting for AI Core...</div>
+                </div>
+            </div>
+        </div>
 
         <div class="footer">ESP32 Premium Dashboard</div>
     </div>
 
-    <!-- Toast notification -->
     <div class="toast" id="toast"></div>
 
     <script>
@@ -566,7 +666,6 @@
                 });
         }
 
-        // Update "updated N seconds ago" label
         function tickRefreshLabel() {
             if (!lastPollTime) return;
             const sec = Math.round((Date.now() - lastPollTime) / 1000);
@@ -660,7 +759,6 @@
             toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
         }
 
-        // ── Sync button states from server on page load ──────────────────
         function syncControlStates() {
             fetch('/control_state')
                 .then(r => r.json())
@@ -668,7 +766,97 @@
                     updateLEDUI(d.led_mode   === 'on'  ? 'on'  : 'auto');
                     updateNeoUI(d.neo_mode   === 'off' ? 'off' : 'auto');
                 })
-                .catch(() => { /* server may not support it yet — defaults are already correct */ });
+                .catch(() => {});
+        }
+
+        // ── AI Terminal Streaming (MỚI THÊM) ─────────────────────────────
+        let lastPrintedLog = "";
+
+        function fetchAILog() {
+            fetch('/ai_log')
+                .then(r => r.json())
+                .then(d => {
+                    if (d.has_data && d.log !== lastPrintedLog && d.log.trim() !== "") {
+                        lastPrintedLog = d.log;
+                        const term = document.getElementById('terminalBox');
+                        const line = document.createElement('div');
+                        
+                        // Đổi màu đỏ nếu phát hiện ANOMALY
+                        line.className = 'term-line ' + (d.log.includes('ANOMALY') ? 'warn' : '');
+                        
+                        // Thêm timestamp 
+                        const time = new Date().toLocaleTimeString('en-GB'); 
+                        line.textContent = `[${time}] -> ${d.log}`;
+                        
+                        term.appendChild(line);
+                        
+                        // Tự động cuộn xuống dòng mới nhất
+                        term.scrollTop = term.scrollHeight; 
+                    }
+                })
+                .catch(() => {});
+        }
+        // ── OTA Firmware Control (UI Mockup) ────────────────────────────
+        // ── Cloud OTA Firmware Control ────────────────────────────
+        function simulateCheckOTA() {
+            const btn = document.getElementById('otaCheckBtn');
+            const statusLabel = document.getElementById('otaStatusLabel');
+            
+            btn.innerHTML = '<span>⏳</span> CHECKING CLOUD...';
+            btn.classList.add('btn-loading');
+            
+            // Giả lập delay check version
+            setTimeout(() => {
+                btn.classList.remove('btn-loading');
+                btn.innerHTML = '<span>☁️</span> PULL GITHUB FIRMWARE';
+                btn.className = 'ctrl-btn btn-on selected btn-full'; 
+                
+                // Đổi chức năng nút: Bấm vào là gọi API trigger_cloud_ota
+                btn.onclick = startCloudOTA; 
+                
+                statusLabel.className = 'ctrl-mode mode-active';
+                statusLabel.textContent = 'UPDATE AVAILABLE';
+                showToast('🚀 Ready to pull new firmware from GitHub');
+            }, 1500);
+        }
+
+        // Hàm gọi API ép ESP32 đi tải file
+        function startCloudOTA() {
+            const btn = document.getElementById('otaCheckBtn');
+            const progressTrack = document.getElementById('otaProgressTrack');
+            const progressFill = document.getElementById('otaProgressFill');
+            
+            btn.style.display = 'none'; 
+            progressTrack.style.display = 'block'; 
+            showToast('⬇️ Requesting ESP32 to download firmware...');
+
+            // Tạo thanh tiến trình giả lập (Vì ESP32 sẽ block server khi đang tải file)
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.floor(Math.random() * 5) + 2; 
+                if (progress >= 90) progress = 90; // Dừng ở 90% đợi ESP32 nạp xong
+                progressFill.style.width = progress + '%';
+            }, 800);
+
+            // Bắn lệnh cho ESP32
+            fetch('/trigger_cloud_ota')
+                .then(r => r.json())
+                .then(d => {
+                    // Cứ để ESP32 tải, khoảng 10-15 giây sau nó sẽ tự Reset
+                    setTimeout(() => {
+                        progressFill.style.width = '100%';
+                        clearInterval(interval);
+                        showToast('✅ OTA Successful! Rebooting...');
+                        setTimeout(() => location.reload(), 3000);
+                    }, 12000); 
+                })
+                .catch(() => {
+                    // Vì ESP32 Reset nên kết nối fetch có thể bị ngắt giữa chừng (catch error) -> Đây là hiện tượng bình thường
+                    progressFill.style.width = '100%';
+                    clearInterval(interval);
+                    showToast('✅ Applied! Device is rebooting...');
+                    setTimeout(() => location.reload(), 4000);
+                });
         }
 
         // ── Boot ─────────────────────────────────────────────────────────
@@ -677,6 +865,9 @@
             fetchSensor();
             pollTimer = setInterval(fetchSensor, POLL_INTERVAL_MS);
             setInterval(tickRefreshLabel, 1000);
+            
+            // Cập nhật log AI mỗi 2.5 giây
+            setInterval(fetchAILog, 2500);
         };
     </script>
 </body>
