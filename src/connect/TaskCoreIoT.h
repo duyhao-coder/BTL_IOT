@@ -5,6 +5,7 @@
 #include <WiFiClient.h>
 #include <Arduino_MQTT_Client.h> 
 #include <ThingsBoard.h>
+class OTAManager;
 
 class CoreIoTManager {
 private:
@@ -13,6 +14,7 @@ private:
     Arduino_MQTT_Client mqttClient;
     ThingsBoard tb;
     DHTData_t* sharedData;
+    OTAManager* otaManager;
 
     // --- CÁC HÀM STATIC CẦU NỐI ---
     static RPC_Response staticSetLedSwitchState(const RPC_Data &data);

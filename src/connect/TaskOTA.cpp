@@ -1,6 +1,5 @@
 #include "TaskOTA.h"
 
-OTAManager otaManager;
 
 DHTData_t* OTAManager::otaSharedData = nullptr; // Khởi tạo con trỏ
 

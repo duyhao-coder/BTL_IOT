@@ -20,6 +20,5 @@ public:
     void setSharedData(DHTData_t* data) { otaSharedData = data; }
 };
 
-extern OTAManager otaManager;
 
 #endif

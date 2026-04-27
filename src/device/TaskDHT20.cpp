@@ -113,8 +113,8 @@ void TaskTemperature(void *pvParameters) {
         if (xSemaphoreTake(data->xMutex, portMAX_DELAY) == pdTRUE) {
             
             // Random từ 0 đến 400 rồi chia 10 để lấy 1 chữ số thập phân
-            // float t = (float)random(20, 301) / 10.0; 
-            float t = 5.0;
+            float t = (float)random(20, 301) / 10.0; 
+            // float t = 5.0;
 
             data->temperature = t;
             if (t < 20) data->alertState = LCD_NORMAL;
@@ -144,8 +144,8 @@ void TaskHumidity(void *pvParameters) {
         if (xSemaphoreTake(data->xMutex, portMAX_DELAY) == pdTRUE) {
 
             // Giả lập độ ẩm từ 0% đến 40% (theo yêu cầu của ông)
-            // float h = (float)random(30, 701) / 10.0;
-            float h = 5.0;
+            float h = (float)random(30, 701) / 10.0;
+            // float h = 5.0;
 
             data->humidity = h;
 

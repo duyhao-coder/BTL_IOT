@@ -6,18 +6,6 @@
 
 struct DHTData_t;
 class WiFiWebManager {
-// public:
-    // thay cho string tránh lỗi fragmentation
-    // enum LedMode {
-    //     LED_MODE_AUTO = 0,
-    //     LED_MODE_ON   = 1,
-    //     LED_MODE_OFF  = 2
-    // };
-
-    // enum NeoMode {
-    //     NEO_MODE_AUTO = 0,
-    //     NEO_MODE_OFF  = 1
-    // };
 private:
     WebServer* server;
     Preferences preferences;

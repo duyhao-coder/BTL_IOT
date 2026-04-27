@@ -6,6 +6,8 @@ CoreIoTManager* CoreIoTManager::instance = nullptr;
 CoreIoTManager::CoreIoTManager(DHTData_t* data) 
     : espClient(), mqttClient(espClient), tb(mqttClient, 1024U), sharedData(data) {
     instance = this;
+    otaManager = new OTAManager(); 
+    otaManager->setSharedData(data); // Cấp dữ liệu cho OTA tại đây
 }
 RPC_Response CoreIoTManager::staticSetLedSwitchState(const RPC_Data &data) {
     if (instance) return instance->setLedSwitchState(data);
@@ -156,7 +158,7 @@ void CoreIoTManager::sendAttributesData() {
 
 void CoreIoTManager::loop() {
     if (tb.connected()) {
-        otaManager.processOTA(tb, "CORE", "4.0.0");
+        otaManager->processOTA(tb, "CORE", "1.0.0");
         tb.loop();
     }
 }
