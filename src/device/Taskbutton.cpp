@@ -9,7 +9,6 @@ void TaskButtonConfig(void *pvParameters) {
   unsigned long pressedAt = 0;
   const uint32_t LONG_PRESS_MS = 3000;
 
-  
   for (;;) {
     int state = digitalRead(BTN_CONFIG_PIN);
     // ...
