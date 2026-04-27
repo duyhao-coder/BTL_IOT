@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESP32 Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        @keyframes gradientShift {
+            0%   { background-position: 0% 50%; }
+            50%  { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50%       { transform: translateY(-20px); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50%       { opacity: 0.5; }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        body {
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(-45deg, #667eea, #764ba2, #f093fb, #4facfe);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: float 20s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        /* ─── Navigation Bar ─── */
+        .nav-bar {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 200;
+            display: flex;
+            align-items: stretch;
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 0 16px;
+            height: 56px;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: white;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-right: auto;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: stretch;
+            gap: 4px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0 18px;
+            color: rgba(255, 255, 255, 0.7);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            border-bottom: 3px solid transparent;
+            transition: all 0.25s ease;
+            position: relative;
+        }
+
+        .nav-link:hover {
+            color: white;
+            border-bottom-color: rgba(255,255,255,0.5);
+        }
+
+        .nav-link.active {
+            color: white;
+            border-bottom-color: white;
+        }
+
+        /* ─── Page Container ─── */
+        .container {
+            position: relative;
+            z-index: 2;
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+            padding: 80px 20px 32px;
+        }
+
+        /* ─── Page Header ─── */
+        .page-header {
+            text-align: center;
+            padding: 24px 0 28px;
+        }
+
+        .page-icon {
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 16px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+            border: 1px solid rgba(255,255,255,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .page-title {
+            font-size: 28px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 0%, rgba(255,255,255,0.8) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -1px;
+            margin-bottom: 6px;
+        }
+
+        .page-subtitle {
+            font-size: 13px;
+            color: rgba(255,255,255,0.7);
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        /* ─── Glass Card ─── */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            margin-bottom: 16px;
+            overflow: hidden;
+            animation: slideUp 0.5s ease-out both;
+        }
+
+        .glass-card:nth-child(1) { animation-delay: 0.05s; }
+        .glass-card:nth-child(2) { animation-delay: 0.10s; }
+        .glass-card:nth-child(3) { animation-delay: 0.15s; }
+        .glass-card:nth-child(4) { animation-delay: 0.20s; }
+
+        /* ─── Section Label ─── */
+        .section-label {
+            padding: 16px 20px 8px;
+            font-size: 11px;
+            font-weight: 800;
+            color: rgba(255,255,255,0.6);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* ─── Sensor Grid ─── */
+        .sensor-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+        }
+
+        .sensor-cell {
+            padding: 20px 20px 24px;
+            text-align: center;
+            position: relative;
+            transition: background 0.3s;
+        }
+
+        .sensor-cell:first-child {
+            border-right: 1px solid rgba(255,255,255,0.12);
+        }
+
+        .sensor-emoji {
+            font-size: 32px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .sensor-value {
+            font-size: 36px;
+            font-weight: 800;
+            color: white;
+            letter-spacing: -1px;
+            line-height: 1;
+            margin-bottom: 6px;
+            transition: all 0.4s ease;
+        }
+
+        .sensor-value.refreshing {
+            opacity: 0.4;
+        }
+
+        .sensor-unit {
+            font-size: 18px;
+            font-weight: 600;
+            color: rgba(255,255,255,0.6);
+        }
+
+        .sensor-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: rgba(255,255,255,0.55);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        /* ─── Refresh Status ─── */
+        .refresh-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 20px 14px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .refresh-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            box-shadow: 0 0 6px rgba(16,185,129,0.6);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .refresh-dot.error {
+            background: #ef4444;
+            box-shadow: 0 0 6px rgba(239,68,68,0.6);
+            animation: none;
+        }
+
+        .refresh-text {
+            font-size: 12px;
+            font-weight: 600;
+            color: rgba(255,255,255,0.55);
+            letter-spacing: 0.5px;
+        }
+
+        /* ─── Control Card ─── */
+        .ctrl-card {
+            padding: 20px;
+        }
+
+        .ctrl-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .ctrl-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.12);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .ctrl-title {
+            font-size: 17px;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 2px;
+        }
+
+        .ctrl-desc {
+            font-size: 12px;
+            font-weight: 600;
+            color: rgba(255,255,255,0.5);
+            letter-spacing: 0.3px;
+        }
+
+        .ctrl-mode {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            background: rgba(255,255,255,0.15);
+            color: rgba(255,255,255,0.8);
+            margin-left: auto;
+            transition: all 0.3s;
+        }
+
+        .ctrl-mode.mode-auto {
+            background: rgba(16,185,129,0.25);
+            color: #6ee7b7;
+        }
+
+        .ctrl-mode.mode-active {
+            background: rgba(251,191,36,0.25);
+            color: #fde68a;
+        }
+
+        .ctrl-mode.mode-off {
+            background: rgba(239,68,68,0.2);
+            color: #fca5a5;
+        }
+
+        /* ─── Button Row ─── */
+        .btn-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .ctrl-btn {
+            padding: 14px 12px;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 16px;
+            background: rgba(255,255,255,0.08);
+            color: rgba(255,255,255,0.75);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ctrl-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 14px;
+            background: rgba(255,255,255,0);
+            transition: background 0.25s;
+        }
+
+        .ctrl-btn:hover::before { background: rgba(255,255,255,0.06); }
+        .ctrl-btn:active { transform: scale(0.97); }
+
+        .ctrl-btn.btn-auto.selected {
+            background: rgba(16,185,129,0.25);
+            border-color: rgba(16,185,129,0.5);
+            color: #6ee7b7;
+            box-shadow: 0 4px 16px rgba(16,185,129,0.2);
+        }
+
+        .ctrl-btn.btn-on.selected {
+            background: rgba(251,191,36,0.25);
+            border-color: rgba(251,191,36,0.5);
+            color: #fde68a;
+            box-shadow: 0 4px 16px rgba(251,191,36,0.2);
+        }
+
+        .ctrl-btn.btn-off.selected {
+            background: rgba(239,68,68,0.2);
+            border-color: rgba(239,68,68,0.4);
+            color: #fca5a5;
+            box-shadow: 0 4px 16px rgba(239,68,68,0.15);
+        }
+
+        /* ─── Toast ─── */
+        .toast {
+            position: fixed;
+            bottom: 32px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: rgba(30,30,50,0.9);
+            backdrop-filter: blur(20px);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 32px;
+            font-size: 14px;
+            font-weight: 700;
+            border: 1px solid rgba(255,255,255,0.15);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            z-index: 999;
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            white-space: nowrap;
+        }
+
+        .toast.show { transform: translateX(-50%) translateY(0); }
+
+        /* ─── Footer ─── */
+        .footer {
+            text-align: center;
+            padding: 24px 20px 12px;
+            color: rgba(255,255,255,0.4);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navigation Bar -->
+    <nav class="nav-bar">
+        <div class="nav-brand">
+            <span>📡</span>
+            <span>ESP32</span>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link active">🏠 Home</a>
+            <a href="/config" class="nav-link">⚙️ Config</a>
+        </div>
+    </nav>
+
+    <div class="container">
+
+        <!-- Page Header -->
+        <div class="page-header">
+            <div class="page-icon">🌡️</div>
+            <h1 class="page-title">Dashboard</h1>
+            <p class="page-subtitle">Real-time monitoring</p>
+        </div>
+
+        <!-- Sensor Data Card -->
+        <div class="glass-card">
+            <div class="section-label">Sensor Readings</div>
+            <div class="sensor-grid">
+                <div class="sensor-cell">
+                    <span class="sensor-emoji">🌡️</span>
+                    <div class="sensor-value" id="tempVal">--<span class="sensor-unit">°C</span></div>
+                    <div class="sensor-label">Temperature</div>
+                </div>
+                <div class="sensor-cell">
+                    <span class="sensor-emoji">💧</span>
+                    <div class="sensor-value" id="humVal">--<span class="sensor-unit">%</span></div>
+                    <div class="sensor-label">Humidity</div>
+                </div>
+            </div>
+            <div class="refresh-row">
+                <div class="refresh-dot" id="refreshDot"></div>
+                <span class="refresh-text" id="refreshText">Connecting...</span>
+            </div>
+        </div>
+
+        <!-- LED Control Card -->
+        <div class="glass-card">
+            <div class="ctrl-card">
+                <div class="ctrl-header">
+                    <div class="ctrl-icon">💡</div>
+                    <div>
+                        <div class="ctrl-title">LED Control</div>
+                        <div class="ctrl-desc">GPIO indicator — responds to temperature</div>
+                    </div>
+                    <div class="ctrl-mode mode-auto" id="ledModeLabel">⚙️ AUTO</div>
+                </div>
+                <div class="btn-row">
+                    <button class="ctrl-btn btn-auto selected" id="ledAutoBtn" onclick="setLED('auto')">
+                        <span>⚙️</span> AUTO
+                    </button>
+                    <button class="ctrl-btn btn-on" id="ledOnBtn" onclick="setLED('on')">
+                        <span>💡</span> FORCE ON
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- NeoPixel Control Card -->
+        <div class="glass-card">
+            <div class="ctrl-card">
+                <div class="ctrl-header">
+                    <div class="ctrl-icon">🌈</div>
+                    <div>
+                        <div class="ctrl-title">NeoPixel Control</div>
+                        <div class="ctrl-desc">RGB LED — responds to humidity</div>
+                    </div>
+                    <div class="ctrl-mode mode-auto" id="neoModeLabel">⚙️ AUTO</div>
+                </div>
+                <div class="btn-row">
+                    <button class="ctrl-btn btn-auto selected" id="neoAutoBtn" onclick="setNeo('auto')">
+                        <span>⚙️</span> AUTO
+                    </button>
+                    <button class="ctrl-btn btn-off" id="neoOffBtn" onclick="setNeo('off')">
+                        <span>⬛</span> OFF
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">ESP32 Premium Dashboard</div>
+    </div>
+
+    <!-- Toast notification -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ── Sensor Polling ──────────────────────────────────────────────
+        const POLL_INTERVAL_MS = 500;
+        let pollTimer = null;
+        let lastPollTime = null;
+
+        function fetchSensor() {
+            const dot  = document.getElementById('refreshDot');
+            const text = document.getElementById('refreshText');
+            const tv   = document.getElementById('tempVal');
+            const hv   = document.getElementById('humVal');
+
+            tv.classList.add('refreshing');
+            hv.classList.add('refreshing');
+
+            fetch('/sensor')
+                .then(r => r.json())
+                .then(d => {
+                    const t = parseFloat(d.temperature);
+                    const h = parseFloat(d.humidity);
+
+                    tv.innerHTML = (isNaN(t) ? '--' : t.toFixed(1)) + '<span class="sensor-unit">°C</span>';
+                    hv.innerHTML = (isNaN(h) ? '--' : h.toFixed(1)) + '<span class="sensor-unit">%</span>';
+                    tv.classList.remove('refreshing');
+                    hv.classList.remove('refreshing');
+
+                    dot.className = 'refresh-dot';
+                    lastPollTime = new Date();
+                    text.textContent = 'Live • updated just now';
+                })
+                .catch(() => {
+                    tv.classList.remove('refreshing');
+                    hv.classList.remove('refreshing');
+                    dot.className = 'refresh-dot error';
+                    text.textContent = 'Connection error — retrying…';
+                });
+        }
+
+        // Update "updated N seconds ago" label
+        function tickRefreshLabel() {
+            if (!lastPollTime) return;
+            const sec = Math.round((Date.now() - lastPollTime) / 1000);
+            const text = document.getElementById('refreshText');
+            if (sec < 5) {
+                text.textContent = 'Live • updated just now';
+            } else {
+                text.textContent = `Live • updated ${sec}s ago`;
+            }
+        }
+
+        // ── LED Control ─────────────────────────────────────────────────
+        function setLED(mode) {
+            fetch('/led_control', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'mode=' + encodeURIComponent(mode)
+            })
+            .then(r => r.json())
+            .then(d => {
+                if (d.success) {
+                    updateLEDUI(mode);
+                    showToast(mode === 'auto' ? '💡 LED set to AUTO mode' : '💡 LED forced ON');
+                } else {
+                    showToast('❌ LED control failed');
+                }
+            })
+            .catch(() => showToast('❌ Request failed'));
+        }
+
+        function updateLEDUI(mode) {
+            const autoBtn  = document.getElementById('ledAutoBtn');
+            const onBtn    = document.getElementById('ledOnBtn');
+            const modeTag  = document.getElementById('ledModeLabel');
+
+            autoBtn.classList.toggle('selected', mode === 'auto');
+            onBtn.classList.toggle('selected',   mode === 'on');
+
+            if (mode === 'auto') {
+                modeTag.className = 'ctrl-mode mode-auto';
+                modeTag.textContent = '⚙️ AUTO';
+            } else {
+                modeTag.className = 'ctrl-mode mode-active';
+                modeTag.textContent = '💡 FORCE ON';
+            }
+        }
+
+        // ── NeoPixel Control ────────────────────────────────────────────
+        function setNeo(mode) {
+            fetch('/neopixel_control', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'mode=' + encodeURIComponent(mode)
+            })
+            .then(r => r.json())
+            .then(d => {
+                if (d.success) {
+                    updateNeoUI(mode);
+                    showToast(mode === 'auto' ? '🌈 NeoPixel set to AUTO mode' : '⬛ NeoPixel turned OFF');
+                } else {
+                    showToast('❌ NeoPixel control failed');
+                }
+            })
+            .catch(() => showToast('❌ Request failed'));
+        }
+
+        function updateNeoUI(mode) {
+            const autoBtn  = document.getElementById('neoAutoBtn');
+            const offBtn   = document.getElementById('neoOffBtn');
+            const modeTag  = document.getElementById('neoModeLabel');
+
+            autoBtn.classList.toggle('selected', mode === 'auto');
+            offBtn.classList.toggle('selected',  mode === 'off');
+
+            if (mode === 'auto') {
+                modeTag.className = 'ctrl-mode mode-auto';
+                modeTag.textContent = '⚙️ AUTO';
+            } else {
+                modeTag.className = 'ctrl-mode mode-off';
+                modeTag.textContent = '⬛ OFF';
+            }
+        }
+
+        // ── Toast ────────────────────────────────────────────────────────
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+        }
+
+        // ── Sync button states from server on page load ──────────────────
+        function syncControlStates() {
+            fetch('/control_state')
+                .then(r => r.json())
+                .then(d => {
+                    updateLEDUI(d.led_mode   === 'on'  ? 'on'  : 'auto');
+                    updateNeoUI(d.neo_mode   === 'off' ? 'off' : 'auto');
+                })
+                .catch(() => { /* server may not support it yet — defaults are already correct */ });
+        }
+
+        // ── Boot ─────────────────────────────────────────────────────────
+        window.onload = function () {
+            syncControlStates();
+            fetchSensor();
+            pollTimer = setInterval(fetchSensor, POLL_INTERVAL_MS);
+            setInterval(tickRefreshLabel, 1000);
+        };
+    </script>
+</body>
+</html>

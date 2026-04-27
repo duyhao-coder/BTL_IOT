@@ -181,5 +181,35 @@
  C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/Wire/src/Wire.h \
  C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/cores/esp32/esp32-hal.h \
  .pio/libdeps/yolo_uno/Adafruit\ NeoPixel/Adafruit_NeoPixel.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/tools/sdk/esp32s3/include/nvs_flash/include/nvs_flash.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/tools/sdk/esp32s3/include/nvs_flash/include/nvs.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/WiFi/src/WiFi.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/cores/esp32/Print.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/cores/esp32/IPv6Address.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/WiFi/src/WiFiType.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/WiFi/src/WiFiSTA.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/WiFi/src/WiFiGeneric.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/tools/sdk/esp32s3/include/esp_wifi/include/esp_smartconfig.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/tools/sdk/esp32s3/include/wifi_provisioning/include/wifi_provisioning/manager.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/tools/sdk/esp32s3/include/protocomm/include/common/protocomm.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/tools/sdk/esp32s3/include/protocomm/include/security/protocomm_security.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/tools/sdk/esp32s3/include/wifi_provisioning/include/wifi_provisioning/wifi_config.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/WiFi/src/WiFiAP.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/WiFi/src/WiFiScan.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/WiFi/src/WiFiClient.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/cores/esp32/Client.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/WiFi/src/WiFiServer.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/cores/esp32/Server.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/WiFi/src/WiFiUdp.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/cores/esp32/Udp.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/cores/esp32/cbuf.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/WebServer/src/WebServer.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/WebServer/src/HTTP_Method.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/tools/sdk/esp32s3/include/nghttp/port/include/http_parser.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/WebServer/src/Uri.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/WebServer/src/detail/RequestHandler.h \
+ C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/Preferences/src/Preferences.h \
  include/../src/device/TaskDHT20.h include/../src/device/TaskBlinky.h \
- src/device/TaskDHT20.h include/../src/device/TaskNeoPixel.h
+ src/device/TaskDHT20.h include/../src/device/TaskNeoPixel.h \
+ include/../src/device/Taskbutton.h \
+ include/../src/connect/WiFiWebManager.h

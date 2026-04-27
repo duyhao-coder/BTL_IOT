@@ -1,14 +1,26 @@
 #include "TaskBlinky.h"
 
 void led_blinky(void *pvParameters) {
-    // 1. Ép kiểu tham số về struct dùng chung
     DHTData_t* sharedData = (DHTData_t*)pvParameters;
-    
     pinMode(LED_GPIO, OUTPUT);
+    
     float currentTemp = 0;
+    LedMode currentMode = LED_MODE_AUTO; // Thêm biến lưu mode hiện tại
 
     while (1) {
-        // 2. Chiếm Mutex để đọc nhiệt độ an toàn từ Task DHT20
+        // Gộp chung 1 lần lấy Mutex để đọc cả Nhiệt độ lẫn Chế độ LED
+        if (xSemaphoreTake(sharedData->xMutex, portMAX_DELAY) == pdTRUE) {
+            currentTemp = sharedData->temperature;
+            currentMode = sharedData->ledMode;
+            xSemaphoreGive(sharedData->xMutex); 
+        }
+
+        // Xử lý chế độ FORCE ON từ Web
+        if (currentMode == LED_MODE_ON) {
+            digitalWrite(LED_GPIO, HIGH);
+            vTaskDelay(pdMS_TO_TICKS(500));
+            continue; 
+        }
         if (xSemaphoreTake(sharedData->xMutex, portMAX_DELAY) == pdTRUE) {
             currentTemp = sharedData->temperature;
             xSemaphoreGive(sharedData->xMutex); // Đọc xong nhả ra ngay cho task khác dùng

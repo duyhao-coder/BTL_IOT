@@ -1,10 +1,10 @@
-bblanchon/ArduinoJson@^7.1.0
+adafruit/Adafruit Unified Sensor@^1.1.15
 https://github.com/me-no-dev/ESPAsyncWebServer.git
 ericksimoes/Ultrasonic@^3.0.0
+bblanchon/ArduinoJson@^7.1.0
 iakop/LiquidCrystal_I2C_ESP32@^1.1.6
-dfrobot/DFRobot_DHT20@^1.0.0
-adafruit/Adafruit Unified Sensor@^1.1.15
 adafruit/DHT sensor library @ ^1.4.6
+dfrobot/DFRobot_DHT20@^1.0.0
 https://github.com/ayushsharma82/ElegantOTA
-adafruit/Adafruit NeoPixel@^1.15.1
 https://github.com/me-no-dev/AsyncTCP.git
+adafruit/Adafruit NeoPixel@^1.15.1

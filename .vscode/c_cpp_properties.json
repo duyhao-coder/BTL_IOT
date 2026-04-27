@@ -10,6 +10,7 @@
             "includePath": [
                 "F:/BTL_main/include",
                 "F:/BTL_main/src",
+                "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/Preferences/src",
                 "F:/BTL_main/.pio/libdeps/yolo_uno/ElegantOTA/src",
                 "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/Update/src",
                 "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/LittleFS/src",
@@ -242,7 +243,6 @@
                 "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/I2S/src",
                 "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/Insights/src",
                 "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/NetBIOS/src",
-                "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/Preferences/src",
                 "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/RainMaker/src",
                 "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/SD/src",
                 "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/SD_MMC/src",
@@ -260,6 +260,7 @@
                 "path": [
                     "F:/BTL_main/include",
                     "F:/BTL_main/src",
+                    "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/Preferences/src",
                     "F:/BTL_main/.pio/libdeps/yolo_uno/ElegantOTA/src",
                     "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/Update/src",
                     "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/LittleFS/src",
@@ -492,7 +493,6 @@
                     "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/I2S/src",
                     "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/Insights/src",
                     "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/NetBIOS/src",
-                    "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/Preferences/src",
                     "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/RainMaker/src",
                     "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/SD/src",
                     "C:/Users/Duy/.platformio/packages/framework-arduinoespressif32@3.20014.231204/libraries/SD_MMC/src",

@@ -1,8 +1,9 @@
 #include "TaskNeoPixel.h"
 
-Adafruit_NeoPixel strip(LED_COUNT, NEO_PIN, NEO_GRB + NEO_KHZ800);
-
 void neo_blinky(void *pvParameters) {
+    // 1. Dời đối tượng strip vào đây để biến nó thành biến cục bộ (an toàn tuyệt đối)
+    Adafruit_NeoPixel strip(LED_COUNT, NEO_PIN, NEO_GRB + NEO_KHZ800);
+
     // Ép kiểu pvParameters về con trỏ DHTData_t
     DHTData_t* sharedData = (DHTData_t*)pvParameters;
 
@@ -12,16 +13,26 @@ void neo_blinky(void *pvParameters) {
     strip.show();
 
     float h = 0;
+    NeoMode currentMode = NEO_MODE_AUTO; // Biến lưu chế độ hiện tại
     uint32_t color = strip.Color(0, 0, 0);
 
     while (1) {
-        // --- LẤY DATA AN TOÀN ---
+        // --- 2. ĐỌC DATA VÀ CHẾ ĐỘ AN TOÀN TỪ STRUCT CHUNG ---
         if (xSemaphoreTake(sharedData->xMutex, portMAX_DELAY) == pdTRUE) {
-            h = sharedData->humidity; // Đọc độ ẩm từ struct chung
+            h = sharedData->humidity;            // Đọc độ ẩm
+            currentMode = sharedData->neoMode;   // Đọc chế độ điều khiển từ Web
             xSemaphoreGive(sharedData->xMutex);
         }
 
-        // --- LOGIC MÀU SẮC THEO YÊU CẦU ---
+        // --- 3. KIỂM TRA CHẾ ĐỘ TỪ WEB ---
+        if (currentMode == NEO_MODE_OFF) {
+           strip.setPixelColor(0, strip.Color(0, 0, 0));
+           strip.show();
+           vTaskDelay(pdMS_TO_TICKS(1000));
+           continue; // Bỏ qua phần set màu theo độ ẩm bên dưới
+        }
+
+        // --- 4. LOGIC MÀU SẮC THEO ĐỘ ẨM ---
         if (h < 20.0) {
             color = strip.Color(255, 0, 0);      // 🔴 Đỏ: Rất khô
         } 
