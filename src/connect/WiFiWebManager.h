@@ -2,6 +2,8 @@
 #define WIFI_WEB_MANAGER_H
 
 #include "globals.h"
+
+
 struct DHTData_t;
 class WiFiWebManager {
 // public:
@@ -58,6 +60,10 @@ private:
     void handleLedControl();
     void handleNeoControl();
     void handleControlState();
+    void handleDownload();
+    void handleClearLog();
+    void handleAILog();
+
     // --------------------------------
 
     static void staticHandleRoot();
@@ -74,6 +80,10 @@ private:
     static void staticHandleLedControl();
     static void staticHandleNeoControl();
     static void staticHandleControlState();
+    static void staticHandleDownload();
+    static void staticHandleClearLog();
+    static void staticHandleAILog();
+  
     // ------------------------------
 
     // Task handle for background web server

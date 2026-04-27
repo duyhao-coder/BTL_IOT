@@ -6,18 +6,10 @@
 
 WiFiWebManager* WiFiWebManager::instance = nullptr;
 
-// --- KHỞI TẠO CÁC BIẾN STATIC MỚI ---
-// volatile WiFiWebManager::LedMode WiFiWebManager::ledMode = WiFiWebManager::LED_MODE_AUTO;
-// volatile WiFiWebManager::NeoMode WiFiWebManager::neoMode = WiFiWebManager::NEO_MODE_AUTO;
-// void* WiFiWebManager::sensorDataPtr = nullptr;
 void WiFiWebManager::setSystemData(DHTData_t* data) { sysData = data; }
 void WiFiWebManager::setSystemDataStatic(DHTData_t* data) { 
     if(instance) instance->setSystemData(data); 
 }
-// WiFiWebManager::LedMode WiFiWebManager::getLedModeStatic() { return ledMode; }
-// WiFiWebManager::NeoMode WiFiWebManager::getNeoModeStatic() { return neoMode; }
-// void WiFiWebManager::setSensorData(void* data) { sensorDataPtr = data; }
-// // ------------------------------------
 
 // HTML cho giao diện web
 const char HTML_PAGE[] PROGMEM = R"rawliteral(
@@ -33,7 +25,7 @@ WiFiWebManager::WiFiWebManager() {
     lastCheckTime = 0;
 
     // Khởi động LittleFS
-    if (!LittleFS.begin(true)) {   // true = format nếu mount lỗi
+    if (!LittleFS.begin(true)) {   
         Serial.println("❌ LittleFS mount failed!");
     } else {
         Serial.println("✅ LittleFS mounted.");
@@ -64,14 +56,10 @@ void WiFiWebManager::OpenWeb(const char* apName, const char* apPassword) {
         instance = new WiFiWebManager();
     }
 
-    // Optionally override AP name/password if provided
     if(apName) instance->apName = String(apName);
     if(apPassword) instance->apPassword = String(apPassword);
 
-    // Ensure Preferences is initialized so handlers that save settings work
     instance->preferences.begin("wifi-manager", false);
-
-    // Force start the config portal (AP + webserver) regardless of WiFi state
     instance->startConfigPortal();
 }
 
@@ -106,7 +94,6 @@ bool WiFiWebManager::begin(const char* apName, const char* apPassword, unsigned 
     Serial.println("║      ESP32 WiFi Manager v1.0          ║");
     Serial.println("╚════════════════════════════════════════╝");
     
-    // Kiểm tra xem đã có WiFi lưu chưa
     if(loadCredentials()) {
         Serial.println("📂 Đã tìm thấy thông tin WiFi đã lưu");
         Serial.print("   SSID: ");
@@ -128,20 +115,17 @@ bool WiFiWebManager::begin(const char* apName, const char* apPassword, unsigned 
         Serial.println("   Khởi động chế độ cấu hình...");
     }
     
-    // Nếu không kết nối được, mở Access Point
     startConfigPortal();
     Serial.println("╚════════════════════════════════════════╝\n");
     return false;
 }
 
 void WiFiWebManager::loop() {
-    // Xử lý web server nếu đang ở chế độ AP
     if(isAPMode && server) {
         server->handleClient();
         return;
     }
     
-    // Kiểm tra kết nối WiFi định kỳ (mỗi 30 giây)
     if(millis() - lastCheckTime > 30000) {
         lastCheckTime = millis();
         
@@ -151,10 +135,11 @@ void WiFiWebManager::loop() {
             startConfigPortal();
         }
     }
+    // Đã xóa sạch cục if (startCloudOTAFlag) ở đây!
 }
 
 void WiFiWebManager::startConfigPortal() {
-    if(isAPMode) return; // Đã ở chế độ AP rồi
+    if(isAPMode) return; 
     
     WiFi.disconnect();
     WiFi.mode(WIFI_AP);
@@ -201,14 +186,11 @@ void WiFiWebManager::startConfigPortal() {
     Serial.println("║ 3. Chọn WiFi và nhập mật khẩu          ║");
     
     setupWebServer();
-    // Start a background FreeRTOS task to handle client requests so
-    // the server works without calling handleClient() from loop().
+    
     if(serverTaskHandle == nullptr) {
-        // create task pinned to core 1 (ESP32 default)
-        xTaskCreatePinnedToCore(serverTask, "webServerTask", 4096, this, 1, (TaskHandle_t*)&serverTaskHandle, 1);
+        xTaskCreatePinnedToCore(serverTask, "webServerTask", 8192, this, 1, (TaskHandle_t*)&serverTaskHandle, 1);
     }
 
-    // Register WiFi disconnect event handler (event-driven fallback)
     WiFi.onEvent([](arduino_event_id_t event, arduino_event_info_t info){
         if(event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
             if(WiFiWebManager::instance && !WiFiWebManager::instance->isAPMode) {
@@ -227,13 +209,10 @@ void WiFiWebManager::stopConfigPortal() {
         server = nullptr;
     }
     
-    // Stop background task if running
     if(serverTaskHandle != nullptr) {
         vTaskDelete((TaskHandle_t)serverTaskHandle);
         serverTaskHandle = nullptr;
     }
-
-    // No monitor task here; event handler is used for disconnect fallback.
 
     WiFi.softAPdisconnect(true);
     isAPMode = false;
@@ -246,9 +225,8 @@ void WiFiWebManager::setupWebServer() {
     
     server = new WebServer(80);
     
-    // --- THAY ĐỔI ROUTING ĐỂ PHÙ HỢP VỚI GIAO DIỆN MỚI ---
-    server->on("/", staticHandleRoot);              // Sẽ mở home.html
-    server->on("/config", staticHandleConfig);      // Sẽ mở config.html
+    server->on("/", staticHandleRoot);              
+    server->on("/config", staticHandleConfig);      
     server->on("/scan", staticHandleScan);
     server->on("/connect", HTTP_POST, staticHandleConnect);
     server->on("/save_settings", HTTP_POST, staticHandleSaveSettings);
@@ -260,13 +238,50 @@ void WiFiWebManager::setupWebServer() {
     server->on("/led_control", HTTP_POST, staticHandleLedControl);
     server->on("/neopixel_control", HTTP_POST, staticHandleNeoControl);
     server->on("/control_state", HTTP_GET, staticHandleControlState);
-    // -----------------------------------------------------
+    
+    // API Quản lý file log và Terminal
+    server->on("/download", HTTP_GET, staticHandleDownload);
+    server->on("/clear-log", HTTP_GET, staticHandleClearLog);
+    server->on("/ai_log", HTTP_GET, staticHandleAILog); 
+
+    // =======================================================
+    // 🚀 TÍNH NĂNG OTA: LẮNG NGHE FILE FIRMWARE TỪ TRÌNH DUYỆT
+    // =======================================================
+    server->on("/update", HTTP_POST, [this]() {
+        // 1. Hàm này chạy khi trình duyệt báo đã upload xong 100%
+        server->sendHeader("Connection", "close");
+        server->send(200, "application/json", (Update.hasError()) ? "{\"success\":false}" : "{\"success\":true}");
+        delay(1000);
+        ESP.restart(); // Nạp xong tự động Reset mạch cực ngầu
+    }, [this]() {
+        // 2. Hàm này chạy liên tục để hứng từng gói dữ liệu (chunk) bay qua WiFi
+        HTTPUpload& upload = server->upload();
+        
+        if (upload.status == UPLOAD_FILE_START) {
+            Serial.printf("\n[OTA] 🚀 Bắt đầu nạp Firmware mới: %s\n", upload.filename.c_str());
+            if (!Update.begin(UPDATE_SIZE_UNKNOWN)) { // Kích hoạt bộ nhớ Flash
+                Update.printError(Serial);
+            }
+        } else if (upload.status == UPLOAD_FILE_WRITE) {
+            // Ghi dữ liệu vào Flash
+            if (Update.write(upload.buf, upload.currentSize) != upload.currentSize) {
+                Update.printError(Serial);
+            }
+        } else if (upload.status == UPLOAD_FILE_END) {
+            // Đóng gói bộ nhớ
+            if (Update.end(true)) {
+                Serial.printf("[OTA] ✅ Nạp thành công %u bytes! Đang khởi động lại...\n", upload.totalSize);
+            } else {
+                Update.printError(Serial);
+            }
+        }
+    });
+    // =======================================================
 
     server->begin();
 }
 
 bool WiFiWebManager::connectToWiFi(String ssid, String pass) {
-    // Try multiple attempts with more verbose logging to help debug connection issues
     const int maxAttempts = 3;
     for(int attempt = 1; attempt <= maxAttempts; ++attempt) {
         Serial.print("\n[connectToWiFi] Attempt "); Serial.print(attempt); Serial.print(" to connect to '"); Serial.print(ssid); Serial.println("'");
@@ -287,7 +302,6 @@ bool WiFiWebManager::connectToWiFi(String ssid, String pass) {
         }
 
         Serial.println("[connectToWiFi] Failed to connect on attempt " + String(attempt));
-        // small delay before retrying
         delay(500);
     }
 
@@ -304,7 +318,6 @@ void WiFiWebManager::saveCredentials(String ssid, String pass) {
 bool WiFiWebManager::loadCredentials() {
     savedSSID = preferences.getString("ssid", "");
     savedPassword = preferences.getString("password", "");
-    // Load optional settings
     savedDeviceID = preferences.getString("device_id", "");
     savedServerURL = preferences.getString("server_url", "");
     return savedSSID.length() > 0;
@@ -345,7 +358,6 @@ String WiFiWebManager::getSSID() {
 }
 
 void WiFiWebManager::handleRoot() {
-    // Đã thay đổi thành home.html
     File file = LittleFS.open("/home.html", "r");
     if (!file) {
         Serial.println("❌ Không mở được /home.html");
@@ -357,7 +369,6 @@ void WiFiWebManager::handleRoot() {
     file.close();
 }
 
-// --- HÀM XỬ LÝ GIAO DIỆN CONFIG.HTML MỚI ĐƯỢC THÊM ---
 void WiFiWebManager::handleConfig() {
     File file = LittleFS.open("/config.html", "r");
     if (!file) {
@@ -369,7 +380,6 @@ void WiFiWebManager::handleConfig() {
     server->streamFile(file, "text/html");
     file.close();
 }
-// -----------------------------------------------------
 
 void WiFiWebManager::handleScan() {
     int n = WiFi.scanNetworks();
@@ -394,36 +404,30 @@ void WiFiWebManager::handleConnect() {
     String deviceId = server->arg("device_id");
     String serverUrl = server->arg("server_url");
 
-    // Server-side validation / sanitization
     deviceId.trim();
     serverUrl.trim();
     if(deviceId.length() > 128) {
-        String json = "{\"success\":false,\"message\":\"Device ID quá dài (tối đa 128 ký tự)\"}";
-        server->send(400, "application/json", json);
+        server->send(400, "application/json", "{\"success\":false,\"message\":\"Device ID quá dài (tối đa 128 ký tự)\"}");
         return;
     }
     if(deviceId.length() > 0) {
-        // allow letters, digits, dash, underscore, dot, colon
         bool ok = true;
         for(size_t i=0;i<deviceId.length();i++){
             char c = deviceId.charAt(i);
             if( !( (c>='0'&&c<='9') || (c>='A'&&c<='Z') || (c>='a'&&c<='z') || c=='-' || c=='_' || c=='.' || c==':' ) ) { ok = false; break; }
         }
         if(!ok) {
-            String json = "{\"success\":false,\"message\":\"Device ID chứa ký tự không hợp lệ\"}";
-            server->send(400, "application/json", json);
+            server->send(400, "application/json", "{\"success\":false,\"message\":\"Device ID chứa ký tự không hợp lệ\"}");
             return;
         }
     }
     if(serverUrl.length() > 0) {
         if(serverUrl.length() > 256) {
-            String json = "{\"success\":false,\"message\":\"Server URL quá dài (tối đa 256 ký tự)\"}";
-            server->send(400, "application/json", json);
+            server->send(400, "application/json", "{\"success\":false,\"message\":\"Server URL quá dài (tối đa 256 ký tự)\"}");
             return;
         }
         if(!(serverUrl.startsWith("http://") || serverUrl.startsWith("https://"))) {
-            String json = "{\"success\":false,\"message\":\"Server URL phải bắt đầu bằng http:// hoặc https://\"}";
-            server->send(400, "application/json", json);
+            server->send(400, "application/json", "{\"success\":false,\"message\":\"Server URL phải bắt đầu bằng http:// hoặc https://\"}");
             return;
         }
     }
@@ -433,11 +437,9 @@ void WiFiWebManager::handleConnect() {
     Serial.println(ssid);
     Serial.print("   ");
 
-    // Tạm thời chuyển sang chế độ STA để kết nối
     WiFi.mode(WIFI_AP_STA);
 
     if(connectToWiFi(ssid, pass)) {
-        // Save credentials and settings to Preferences
         saveCredentials(ssid, pass);
         saveSettings(deviceId, serverUrl);
 
@@ -445,10 +447,8 @@ void WiFiWebManager::handleConnect() {
         Serial.print("   IP: ");
         Serial.println(WiFi.localIP());
 
-        String json = "{\"success\":true,\"message\":\"Kết nối thành công\"}";
-        server->send(200, "application/json", json);
+        server->send(200, "application/json", "{\"success\":true,\"message\":\"Kết nối thành công\"}");
 
-        // Give browser time to receive response, then reboot to apply settings
         delay(1000);
         Serial.println("🔁 Khởi động lại thiết bị để áp dụng cấu hình...");
         ESP.restart();
@@ -456,8 +456,7 @@ void WiFiWebManager::handleConnect() {
         Serial.println(" ❌ Thất bại!");
         WiFi.mode(WIFI_AP);
 
-        String json = "{\"success\":false,\"message\":\"Không thể kết nối. Kiểm tra lại mật khẩu\"}";
-        server->send(200, "application/json", json);
+        server->send(200, "application/json", "{\"success\":false,\"message\":\"Không thể kết nối. Kiểm tra lại mật khẩu\"}");
     }
 }
 
@@ -468,10 +467,8 @@ void WiFiWebManager::handleSaveSettings() {
     deviceId.trim();
     serverUrl.trim();
 
-    // Basic validation (reuse the same rules)
     if(deviceId.length() > 128) {
-        String json = "{\"success\":false,\"message\":\"Device ID quá dài (tối đa 128 ký tự)\"}";
-        server->send(400, "application/json", json);
+        server->send(400, "application/json", "{\"success\":false,\"message\":\"Device ID quá dài\"}");
         return;
     }
     if(deviceId.length() > 0) {
@@ -481,28 +478,23 @@ void WiFiWebManager::handleSaveSettings() {
             if( !( (c>='0'&&c<='9') || (c>='A'&&c<='Z') || (c>='a'&&c<='z') || c=='-' || c=='_' || c=='.' || c==':' ) ) { ok = false; break; }
         }
         if(!ok) {
-            String json = "{\"success\":false,\"message\":\"Device ID chứa ký tự không hợp lệ\"}";
-            server->send(400, "application/json", json);
+            server->send(400, "application/json", "{\"success\":false,\"message\":\"Device ID không hợp lệ\"}");
             return;
         }
     }
     if(serverUrl.length() > 0) {
         if(serverUrl.length() > 256) {
-            String json = "{\"success\":false,\"message\":\"Server URL quá dài (tối đa 256 ký tự)\"}";
-            server->send(400, "application/json", json);
+            server->send(400, "application/json", "{\"success\":false,\"message\":\"Server URL quá dài\"}");
             return;
         }
         if(!(serverUrl.startsWith("http://") || serverUrl.startsWith("https://"))) {
-            String json = "{\"success\":false,\"message\":\"Server URL phải bắt đầu bằng http:// hoặc https://\"}";
-            server->send(400, "application/json", json);
+            server->send(400, "application/json", "{\"success\":false,\"message\":\"Server URL không hợp lệ\"}");
             return;
         }
     }
 
     saveSettings(deviceId, serverUrl);
-
-    String json = "{\"success\":true,\"message\":\"Lưu cấu hình thành công\"}";
-    server->send(200, "application/json", json);
+    server->send(200, "application/json", "{\"success\":true,\"message\":\"Lưu cấu hình thành công\"}");
 }
 
 void WiFiWebManager::handleStatus() {
@@ -520,7 +512,6 @@ void WiFiWebManager::handleInfo() {
     server->send(200, "application/json", json);
 }
 
-// --- CÁC HÀM XỬ LÝ DASHBOARD BE ---
 void WiFiWebManager::handleSensor() {
     float t = 0.0, h = 0.0;
     if (sysData != nullptr) {
@@ -534,42 +525,6 @@ void WiFiWebManager::handleSensor() {
     server->send(200, "application/json", json);
 }
 
-// void WiFiWebManager::handleLedControl() {
-//     if (server->hasArg("mode")) {
-//         String modeStr = server->arg("mode");
-//         // Dịch từ String sang Enum (Atomic Operation)
-//         if (modeStr == "on")       ledMode = LED_MODE_ON;
-//         else if (modeStr == "off") ledMode = LED_MODE_OFF;
-//         else                       ledMode = LED_MODE_AUTO;
-        
-//         server->send(200, "application/json", "{\"success\":true}");
-//     } else {
-//         server->send(400, "application/json", "{\"success\":false}");
-//     }
-// }
-
-// void WiFiWebManager::handleNeoControl() {
-//     if (server->hasArg("mode")) {
-//         String modeStr = server->arg("mode");
-//         // Dịch từ String sang Enum
-//         if (modeStr == "off") neoMode = NEO_MODE_OFF;
-//         else                  neoMode = NEO_MODE_AUTO;
-        
-//         server->send(200, "application/json", "{\"success\":true}");
-//     } else {
-//         server->send(400, "application/json", "{\"success\":false}");
-//     }
-// }
-
-// void WiFiWebManager::handleControlState() {
-//     // Dịch ngược từ Enum sang String để gửi Json về Web
-//     String lModeStr = (ledMode == LED_MODE_ON) ? "on" : "auto";
-//     String nModeStr = (neoMode == NEO_MODE_OFF) ? "off" : "auto";
-    
-//     String json = "{\"led_mode\":\"" + lModeStr + "\", \"neo_mode\":\"" + nModeStr + "\"}";
-//     server->send(200, "application/json", json);
-// }
-// 3. Sửa hàm `handleLedControl`
 void WiFiWebManager::handleLedControl() {
     if (server->hasArg("mode")) {
         String modeStr = server->arg("mode");
@@ -577,7 +532,6 @@ void WiFiWebManager::handleLedControl() {
         if (modeStr == "on")       newMode = LED_MODE_ON;
         else if (modeStr == "off") newMode = LED_MODE_OFF;
 
-        // CHIẾM MUTEX ĐỂ GHI DỮ LIỆU TỪ WEB XUỐNG STRUCT
         if (sysData != nullptr) {
             if (xSemaphoreTake(sysData->xMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
                 sysData->ledMode = newMode;
@@ -590,7 +544,6 @@ void WiFiWebManager::handleLedControl() {
     }
 }
 
-// 4. Sửa hàm `handleNeoControl` tương tự
 void WiFiWebManager::handleNeoControl() {
     if (server->hasArg("mode")) {
         String modeStr = server->arg("mode");
@@ -609,12 +562,10 @@ void WiFiWebManager::handleNeoControl() {
     }
 }
 
-// 5. Sửa hàm `handleControlState`
 void WiFiWebManager::handleControlState() {
     LedMode lMode = LED_MODE_AUTO;
     NeoMode nMode = NEO_MODE_AUTO;
 
-    // ĐỌC TRẠNG THÁI HIỆN TẠI TỪ STRUCT (Có Mutex bảo vệ)
     if (sysData != nullptr) {
         if (xSemaphoreTake(sysData->xMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
             lMode = sysData->ledMode;
@@ -628,25 +579,77 @@ void WiFiWebManager::handleControlState() {
     String json = "{\"led_mode\":\"" + lModeStr + "\", \"neo_mode\":\"" + nModeStr + "\"}";
     server->send(200, "application/json", json);
 }
-// ------------------------------------
+
+// --- API TẢI FILE LOG ---
+void WiFiWebManager::handleDownload() {
+    if (LittleFS.exists("/tinyml_log.txt")) {
+        File file = LittleFS.open("/tinyml_log.txt", "r");
+        server->sendHeader("Content-Disposition", "attachment; filename=\"tinyml_log.csv\"");
+        server->streamFile(file, "text/csv");
+        file.close();
+    } else {
+        server->send(404, "text/plain", "File log chua ton tai! Hay doi TinyML chay vai giay nhe.");
+    }
+}
+
+// --- API XÓA FILE LOG ---
+void WiFiWebManager::handleClearLog() {
+    if (LittleFS.exists("/tinyml_log.txt")) {
+        LittleFS.remove("/tinyml_log.txt");
+        server->send(200, "text/html", "<h2>Da xoa sach file log TinyML thanh cong!</h2><br><a href='/'>Quay lai Dashboard</a>");
+    } else {
+        server->send(404, "text/plain", "Khong tim thay file log de xoa.");
+    }
+}
+
+// --- API LẤY LOG MỚI NHẤT CHO TERMINAL ---
+void WiFiWebManager::handleAILog() {
+    if (!LittleFS.exists("/tinyml_log.txt")) {
+        server->send(200, "application/json", "{\"has_data\":false}");
+        return;
+    }
+
+    File f = LittleFS.open("/tinyml_log.txt", "r");
+    if (!f) {
+        server->send(200, "application/json", "{\"has_data\":false}");
+        return;
+    }
+
+    // Chỉ đọc khoảng 80 ký tự cuối cùng để tiết kiệm RAM
+    size_t size = f.size();
+    size_t readLen = (size > 80) ? 80 : size; 
+    f.seek(size - readLen, SeekSet);
+    String lastPart = f.readString();
+    f.close();
+
+    // Tách dòng cuối cùng
+    lastPart.trim();
+    int lastNewline = lastPart.lastIndexOf('\n');
+    if (lastNewline >= 0) {
+        lastPart = lastPart.substring(lastNewline + 1);
+    }
+
+    String json = "{\"has_data\":true,\"log\":\"" + lastPart + "\"}";
+    server->send(200, "application/json", json);
+}
 
 // Static handlers
 void WiFiWebManager::staticHandleRoot() { instance->handleRoot(); }
-void WiFiWebManager::staticHandleConfig() { instance->handleConfig(); } // Handler cho config
+void WiFiWebManager::staticHandleConfig() { instance->handleConfig(); } 
 void WiFiWebManager::staticHandleScan() { instance->handleScan(); }
 void WiFiWebManager::staticHandleConnect() { instance->handleConnect(); }
 void WiFiWebManager::staticHandleSaveSettings() { instance->handleSaveSettings(); }
 void WiFiWebManager::staticHandleStatus() { instance->handleStatus(); }
 void WiFiWebManager::staticHandleInfo() { instance->handleInfo(); }
-
-// --- TRỎ TỚI STATIC HANDLERS CHO MẢNG DASHBOARD ---
 void WiFiWebManager::staticHandleSensor() { instance->handleSensor(); }
 void WiFiWebManager::staticHandleLedControl() { instance->handleLedControl(); }
 void WiFiWebManager::staticHandleNeoControl() { instance->handleNeoControl(); }
 void WiFiWebManager::staticHandleControlState() { instance->handleControlState(); }
-// --------------------------------------------------
 
-// Background task: repeatedly call handleClient()
+void WiFiWebManager::staticHandleDownload() { instance->handleDownload(); }
+void WiFiWebManager::staticHandleClearLog() { instance->handleClearLog(); }
+void WiFiWebManager::staticHandleAILog() { instance->handleAILog(); }
+
 void WiFiWebManager::serverTask(void* param) {
     WiFiWebManager* self = reinterpret_cast<WiFiWebManager*>(param);
     if(!self) {
@@ -661,5 +664,3 @@ void WiFiWebManager::serverTask(void* param) {
 
     vTaskDelete(NULL);
 }
-
-// (Removed) WiFi monitor task — replaced by WiFi event handler registration in startConfigPortal().
